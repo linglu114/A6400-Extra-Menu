@@ -101,7 +101,6 @@ class V39ToolsTests(unittest.TestCase):
             ('a6400-charo-bind.elf', '755'),
             ('a6400-charo-shutter.pcm', '644'),
             ('a6400-charo-connect.pcm', '644'),
-            ('a6400-charo-push.pcm', '644'),
         ]))
         cmds.extend(deployer.build_rollback_steps())
         cmds.extend(cmd for _, cmd in deployer.build_diag_commands())
@@ -391,7 +390,6 @@ Class Name :                libusb-win32 devices
             (cdir / 'a6400-charo-bind.elf').write_bytes(b'\x7fELFbind')
             (cdir / 'a6400-charo-shutter.pcm').write_bytes(b'\x01' * 29760)
             (cdir / 'a6400-charo-connect.pcm').write_bytes(b'\x02' * 24768)
-            (cdir / 'a6400-charo-push.pcm').write_bytes(b'\x03' * 18560)
             out = d / 'pkg'
             old = os.environ.get('A6400_CHARO_DIR')
             os.environ['A6400_CHARO_DIR'] = str(cdir)
@@ -408,17 +406,18 @@ Class Name :                libusb-win32 devices
                 '/tmp/a6400-charo-bind.elf',
                 '/tmp/a6400-charo-shutter.pcm',
                 '/tmp/a6400-charo-connect.pcm',
-                '/tmp/a6400-charo-push.pcm',
             ])
             boot_sh = (out / 'bootstrap-local.sh').read_text()
             self.assertIn('/tmp/a6400-charo-connect.pcm', boot_sh)
-            self.assertIn('/tmp/a6400-charo-push.pcm', boot_sh)
+            self.assertNotIn('/tmp/a6400-charo-push.pcm', boot_sh)
 
     def test_bootstrap_local_template_supports_self_mounted_tmpfs_on_ro_dir(self):
         root = Path(__file__).resolve().parent
         tpl = (root / 'host-tests/film-runtime-v2-templates/bootstrap-local.sh').read_text()
         self.assertIn('mount -t tmpfs -o size=2048k tmpfs "$RAM"', tpl)
-        self.assertIn('version=V4.2.1-DEXP-hany', tpl)
+        self.assertIn('version=V4.3-MTF2-CN', tpl)
+        prepare_tpl = (root / 'host-tests/film-runtime-v2-templates/prepare.sh').read_text()
+        self.assertIn('rm -f /tmp/a6400-charo-push.pcm', prepare_tpl)
 
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)

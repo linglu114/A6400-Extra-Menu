@@ -31,7 +31,7 @@ if ! ( set -C; : > "$BOOTLOG" ) 2>/dev/null; then
     ( set -C; : > "$BOOTLOG" ) 2>/dev/null || exit 1
 fi
 exec >> "$BOOTLOG" 2>&1 || exit 1
-echo "FILM_LOCAL_BOOT_BEGIN package=@@PACKAGE_ID@@ pid=$$ version=V4.2.1-DEXP-hany"
+echo "FILM_LOCAL_BOOT_BEGIN package=@@PACKAGE_ID@@ pid=$$ version=V4.3-MTF2-CN"
 fail() { echo "FILM_LOCAL_BOOT_FAIL stage=$1"; exit 1; }
 hash_is() {
     test -f "$1" && test ! -L "$1" || return 1
@@ -44,7 +44,9 @@ hash_is() {
 }
 disabled() {
     test -e /tmp/disable_hook || test -e "$RAM/a6400-film.DISABLE" ||
-        test -e "$RAM/a6400-film-capture.stop"
+        test -e "$RAM/a6400-film-capture.stop" ||
+        test -e /mnt/disable_hook || test -e /mnt/disable.txt ||
+        test -e /mnt/A6400/DISABLE
 }
 gate() {
     ! disabled && test -r /proc/mounts || return 1

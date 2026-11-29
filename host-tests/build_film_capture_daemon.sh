@@ -27,7 +27,11 @@ assert persistent in ('0','1'),'persistent must be 0 or 1'
 assert re.fullmatch(r'[1-9][0-9]{0,7}',job_timeout) and 1000<=int(job_timeout)<=86400000,'job timeout range'
 assert re.fullmatch(r'[1-9][0-9]{0,7}',baseline_timeout) and 1000<=int(baseline_timeout)<=86400000,'baseline timeout range'
 data=monitor.read_bytes()
-assert hashlib.sha256(data).hexdigest()=='300ed9c5a90dc26c3390b5fdd85c5a6e4d5f26e24c6022aa56832f83a47a96bf','MPR monitor pin'
+monitor_sha=hashlib.sha256(data).hexdigest()
+assert monitor_sha in {
+ '300ed9c5a90dc26c3390b5fdd85c5a6e4d5f26e24c6022aa56832f83a47a96bf',
+ 'ca25a27d8fce767916fef32ac8d4f556ab2b76a408d174f6712265adbc863f8c',
+},'MPR monitor pin'
 def fnv(data):
     h=2166136261
     for b in data:h=((h^b)*16777619)&0xffffffff
@@ -102,7 +106,7 @@ if persistent=='1':
 (out/'film_capture_daemon_build.h').write_text(''.join(text))
 pins.update(active_ms=int(active),persistent=bool(int(persistent)),job_timeout_ms=int(job_timeout),
             baseline_timeout_ms=int(baseline_timeout),
-            monitor_sha256='300ed9c5a90dc26c3390b5fdd85c5a6e4d5f26e24c6022aa56832f83a47a96bf',
+            monitor_sha256=monitor_sha,
             runtime='/tmp_bt/a6400-film-capture-daemon.elf',arguments=['watch'],
             runtime_log='/tmp_bt/a6400-film-capture.runtime.log',
             policy='stable metadata heuristic; exact live menu gate; serialized native jobs; uncertain stops dispatch')
@@ -115,9 +119,12 @@ $CC $COMMON -std=c11 -fPIE -I"$OUT" -c "$ROOT/camera/film_capture_daemon.c" -o "
 $CC $COMMON -std=c11 -fPIE -I"$ROOT/camera" -c "$ROOT/camera/film_album_index.c" -o "$OUT/album-index.o"
 $CC $COMMON -std=c11 -fPIE -I"$ROOT/camera" -c "$ROOT/camera/film_settings_maps.c" -o "$OUT/settings-maps.o"
 $CC $COMMON -std=c11 -fPIE -I"$ROOT/camera" -c "$ROOT/camera/film_runtime_log.c" -o "$OUT/runtime-log.o"
+$CC $COMMON -std=c11 -fPIE -I"$ROOT/camera" -c "$ROOT/camera/libc_compat_old.c" -o "$OUT/libc_compat_old.o"
 $CC $COMMON -c "$ROOT/camera/film_settings_start.S" -o "$OUT/start.o"
 $CC -mfloat-abi=hard -nostdlib -pie -Wl,--gc-sections,-s,-e,_start,-z,now,--dynamic-linker=/lib/ld-linux.so.3 \
- "$OUT/start.o" "$OUT/capture-daemon.o" "$OUT/settings-maps.o" "$OUT/runtime-log.o" "$OUT/album-index.o" -Wl,--no-as-needed "$LIBS/libc-2.11.2.so" -lgcc \
+ -Wl,-rpath-link,"$LIBS" \
+ "$OUT/start.o" "$OUT/capture-daemon.o" "$OUT/settings-maps.o" "$OUT/runtime-log.o" "$OUT/album-index.o" "$OUT/libc_compat_old.o" \
+ -Wl,--no-as-needed "$LIBS/libc-2.11.2.so" -lgcc \
  -o "$OUT/a6400-film-capture-daemon.elf"
 arm-linux-gnueabihf-readelf -lWdVs "$OUT/a6400-film-capture-daemon.elf" > "$OUT/elf-compatibility.txt"
 python3 - "$OUT/elf-compatibility.txt" <<'PY'

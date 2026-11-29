@@ -12,7 +12,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 LIBS=$(CDPATH= cd -- "$1" && pwd)
 MPR_MONIO=$(CDPATH= cd -- "$(dirname -- "$2")" && pwd)/$(basename -- "$2")
 MWF_MONIO=$(CDPATH= cd -- "$(dirname -- "$3")" && pwd)/$(basename -- "$3")
-OUT=${4:-"$ROOT/build-v3-clite"}
+OUT=${4:-"$ROOT/artifacts/build/v3-clite"}
 mkdir -p "$OUT"
 OUT=$(CDPATH= cd -- "$OUT" && pwd)
 
@@ -39,17 +39,18 @@ fi
 echo "[1/9] Building 10-film JPEG worker (a6400-film-job.elf)..."
 make -C "$ROOT/camera" -f Makefile.film clean >/dev/null 2>&1 || true
 make -C "$ROOT/camera" -f Makefile.film JOB=1
-cp "$ROOT/camera/film_job.elf" "$OUT/a6400-film-job.elf"
+cp "$ROOT/artifacts/build/camera/film_job.elf" "$OUT/a6400-film-job.elf"
 chmod 755 "$OUT/a6400-film-job.elf"
 make -C "$ROOT/camera" -f Makefile.film JOB=1 clean >/dev/null 2>&1 || true
 
 CHARO_ENABLE=0
 CHARO_MULTI=0
 CHARO_DIR=""
-if [ -f "$ROOT/assets/a6400-charo-shutter.pcm" ]; then
+CHARO_ASSET_DIR=${A6400_CHARO_ASSET_DIR:-"$ROOT/assets"}
+if [ -f "$CHARO_ASSET_DIR/a6400-charo-shutter.pcm" ]; then
     CHARO_ENABLE=1
     CHARO_DIR="$OUT/charo-assets"
-    if [ -f "$ROOT/assets/a6400-charo-connect.pcm" ] && [ -f "$ROOT/assets/a6400-charo-push.pcm" ]; then
+    if [ -f "$CHARO_ASSET_DIR/a6400-charo-connect.pcm" ]; then
         CHARO_MULTI=1
     fi
 fi
@@ -68,12 +69,11 @@ UI_MODULE_PATH=/tmp_bt/a6400-film-ui-v3-persist.so \
 rm -rf "$OUT/charo-assets"
 if [ "$CHARO_ENABLE" = 1 ]; then
     mkdir -p "$OUT/charo-assets"
-    cp "$ROOT/assets/a6400-charo-shutter.pcm" "$OUT/charo-assets/a6400-charo-shutter.pcm"
+    cp "$CHARO_ASSET_DIR/a6400-charo-shutter.pcm" "$OUT/charo-assets/a6400-charo-shutter.pcm"
     chmod 644 "$OUT/charo-assets/a6400-charo-shutter.pcm"
     if [ "$CHARO_MULTI" = 1 ]; then
-        cp "$ROOT/assets/a6400-charo-connect.pcm" "$OUT/charo-assets/a6400-charo-connect.pcm"
-        cp "$ROOT/assets/a6400-charo-push.pcm" "$OUT/charo-assets/a6400-charo-push.pcm"
-        chmod 644 "$OUT/charo-assets/a6400-charo-connect.pcm" "$OUT/charo-assets/a6400-charo-push.pcm"
+        cp "$CHARO_ASSET_DIR/a6400-charo-connect.pcm" "$OUT/charo-assets/a6400-charo-connect.pcm"
+            chmod 644 "$OUT/charo-assets/a6400-charo-connect.pcm"
     fi
     arm-linux-gnueabihf-gcc -Os -mcpu=cortex-a5 -mfpu=vfpv3-d16 -mfloat-abi=hard \
         -ffreestanding -fno-builtin -fno-stack-protector -ffunction-sections -fdata-sections \
@@ -112,7 +112,7 @@ arm-linux-gnueabihf-gcc -march=armv7-a+fp -mfpu=vfpv3-d16 -mfloat-abi=hard \
     -fno-asynchronous-unwind-tables -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 \
     -marm -c "$ROOT/camera/native_start.S" -o "$OUT/guard/start.o"
 arm-linux-gnueabihf-gcc -mfloat-abi=hard -nostdlib -pie \
-    -Wl,-s,-e,_start,--dynamic-linker=/lib/ld-linux.so.3 \
+    -Wl,-s,-e,_start,--dynamic-linker=/lib/ld-linux.so.3,-rpath-link,"$LIBS" \
     "$OUT/guard/start.o" "$OUT/guard/guard.o" -Wl,--no-as-needed "$LIBS/libc-2.11.2.so" -lgcc \
     -o "$OUT/guard/a6400-ui-load-guard.elf"
 chmod 755 "$OUT/guard/a6400-ui-load-guard.elf"
@@ -178,6 +178,7 @@ items = [
     ('ui_stop', out / 'ui-stop/a6400-film-ui-stop.elf', 'a6400-film-ui-stop.elf'),
     ('preview', out / 'preview/a6400-film-preview.elf', 'a6400-film-preview.elf'),
     ('capture_daemon', out / 'daemon/a6400-film-capture-daemon.elf', 'a6400-film-capture-daemon.elf'),
+    ('mtf2_hook', out / 'ui/a6400-mtf2-hook.so', 'a6400-mtf2-hook.so'),
 ]
 spec = {
     'schema': 1,

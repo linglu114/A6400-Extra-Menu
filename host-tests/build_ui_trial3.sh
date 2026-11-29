@@ -7,7 +7,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 OUT=${1:?output directory}
 LIBS=${2:?pulled camera glibc directory}
-MODULE_PATH=${UI_MODULE_PATH:-/tmp_bt/a6400-film-ui-v3.so}
+MODULE_PATH=${UI_MODULE_PATH:-/tmp_bt/a6400-film-ui-v3-persist.so}
 DISPLAY_MS=${A6400_DISPLAY_MS:-5000}
 case "$DISPLAY_MS" in
  0) ;;
@@ -99,8 +99,19 @@ $CC -mfloat-abi=hard -nostdlib -shared -Wl,--no-undefined,--gc-sections \
  "$OUT/native_film_ui_trial3.o" "$OUT/film_native_view.o" "$OUT/film_menu.o" \
  -Wl,--no-as-needed "$LIBS/libdl-2.11.2.so" "$LIBS/libc-2.11.2.so" -lgcc \
  -o "$OUT/a6400-film-ui-v3.so"
+$CC $COMMON $DIAGNOSTIC_FLAGS -DA6400_MTF2_HOOK_DIAG=1 -ffunction-sections -fdata-sections -mthumb -fPIC \
+ -c "$ROOT/camera/mtf2_hook_module.c" -o "$OUT/mtf2_hook_module.o"
+$CC $COMMON -mthumb -fPIC -c "$ROOT/camera/libc_compat_old.c" \
+ -o "$OUT/libc_compat_old.o"
+$CC -mfloat-abi=hard -nostdlib -shared -Wl,--no-undefined,--gc-sections \
+ -Wl,-rpath-link,"$LIBS" \
+ "$OUT/mtf2_hook_module.o" "$OUT/libc_compat_old.o" \
+ -Wl,--no-as-needed "$LIBS/libdl-2.11.2.so" "$LIBS/libc-2.11.2.so" -lgcc \
+ -o "$OUT/a6400-mtf2-hook.so"
 arm-linux-gnueabihf-readelf -lWdV "$OUT/a6400-film-ui-v3.so" > "$OUT/elf-compatibility.txt"
 arm-linux-gnueabihf-readelf -sW "$OUT/a6400-film-ui-v3.so" > "$OUT/symbols.txt"
+arm-linux-gnueabihf-readelf -lWdVs "$OUT/a6400-mtf2-hook.so" \
+ > "$OUT/mtf2-hook-elf-compatibility.txt"
 arm-linux-gnueabihf-strip --strip-unneeded "$OUT/a6400-film-ui-v3.so"
 python3 - "$OUT" <<'PY'
 from pathlib import Path
@@ -114,7 +125,10 @@ assert not re.search(r'\bUND\b.*\b(fopen|fwrite|fread|rename|access|fprintf)\b',
 stop=set(re.findall(r'^\s*\d+:\s+([0-9a-f]+)\s+4\s+OBJECT\s+GLOBAL\s+DEFAULT\s+\d+\s+a6400_ui_stop_requested_v1$',symbols,re.M))
 assert len(stop)==1,stop
 print('OWNED_STOP_RVA 0x'+next(iter(stop))+' uint32: 0=idle, 1=request, 2=stopped-on-UI-thread')
-assert len((p/'payload.bin').read_bytes())<=2296
+payload=(p/'payload.bin').read_bytes()
+assert len(payload)<=2296
+assert b'/tmp_bt/a6400-film-ui-v3-persist.so\0' in payload
+assert b'/tmp_bt/a6400-film-ui-v3.so\0' not in payload
 print('TRIAL3 BUILD ONLY: original camera libc versions',sorted(versions),'no UI diagnostic file-I/O imports')
 PY
-sha256sum "$OUT/payload.bin" "$OUT/a6400-film-ui-v3.so"
+sha256sum "$OUT/payload.bin" "$OUT/a6400-film-ui-v3.so" "$OUT/a6400-mtf2-hook.so"

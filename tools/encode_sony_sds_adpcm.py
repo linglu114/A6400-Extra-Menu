@@ -16,7 +16,6 @@ SAMPLES_PER_FRAME = 31
 SLOT_SPECS = {
     "shutter": ("a6400-charo-shutter.pcm", 930),  # 0x34 Dslr_Emnt_WPS_PBC.bin (29,760 B, ~1.20s)
     "connect": ("a6400-charo-connect.pcm", 774),  # 0x33 Dslr_Emnt_WPS_Connect.bin (24,768 B, ~1.00s)
-    "push": ("a6400-charo-push.pcm", 580),        # 0x35 Dslr_Emnt_WPS_Push.bin (18,560 B, ~0.75s)
     "sd": ("CHARO.PCM", 930),                     # SD card override A:/A6400/CHARO.PCM (29,760 B)
 }
 

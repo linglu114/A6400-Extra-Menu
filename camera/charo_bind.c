@@ -14,7 +14,6 @@ struct charo_bind_pair {
 static const struct charo_bind_pair PAIRS[] = {
     { "/tmp_bt/a6400-charo-shutter.pcm", "/usr/share/avsystemsound/Dslr_Emnt_WPS_PBC.bin",     29760L, 1 },
     { "/tmp_bt/a6400-charo-connect.pcm", "/usr/share/avsystemsound/Dslr_Emnt_WPS_Connect.bin", 24768L, 0 },
-    { "/tmp_bt/a6400-charo-push.pcm",    "/usr/share/avsystemsound/Dslr_Emnt_WPS_Push.bin",    18560L, 0 },
 };
 
 static int contains(const char *haystack, const char *needle) {

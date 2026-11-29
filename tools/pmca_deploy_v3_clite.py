@@ -278,7 +278,7 @@ def check_package_charo_notice(extra_items, assume_yes=False, interactive=None):
     print(
         "[!] 注意：此開機包未包含自訂快門音效（charo=0 公開純淨版）。\n"
         "    - 若不需要自訂快門音，可直接略過並繼續部署。\n"
-        "    - 若需要導入（最多 3 組：0x34<=29760B、0x33<=24768B、0x35<=18560B），\n"
+        "    - 若需要導入（最多 2 組：0x34<=29760B、0x33<=24768B），\n"
         "      請先將 MP3 轉為單聲道 24 kHz Sony 32-byte SDS ADPCM 放入 assets/ 並重新建置後再刷入。",
         flush=True,
     )

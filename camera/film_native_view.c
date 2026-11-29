@@ -14,11 +14,11 @@ void film_native_view_hide(struct film_native_view *v) {
 unsigned film_native_view_step(struct film_native_view *v,unsigned now,
                                int menu,int zoom,int other,int touch_state,int x,int y) {
     unsigned change=film_menu_input(&v->menu,now,menu,zoom,other);
-    /* Sony's enum is 5=pressed, 6=released, NOT a boolean. Invalid state
-     * cancels the gesture by hiding, rather than fabricating a release. */
-    if(touch_state!=5 && touch_state!=6) {
-        change|=film_menu_close(&v->menu);
-    } else change|=film_menu_touch(&v->menu,now,touch_state==5,x,y);
+    /* Sony's enum is 5=pressed, 6=released, NOT a boolean. Other values are
+     * idle/gap samples, not a close request; the slow hidden ticker commonly
+     * reports one between physical events. */
+    if(touch_state==5 || touch_state==6)
+        change|=film_menu_touch(&v->menu,now,touch_state==5,x,y);
     if(change & FILM_MENU_SETTINGS_CHANGED)v->ops.settings(v->context,&v->menu.settings);
     if(!v->menu.visible) {
         if(change & FILM_MENU_CLOSED)v->ops.visibility(v->context,0);
@@ -47,7 +47,7 @@ unsigned film_native_view_step(struct film_native_view *v,unsigned now,
 #define FV_LUT_OFF_TILE "LUT 设置 (关) >"
 #define FV_ALBUM_TILE   "套色相册 (0张) >"
 #define FV_DETAIL_TILE  "细节设置 >"
-#define FV_SOUND_TILE   "快门: 日文 Charo"
+#define FV_SOUND_TILE   "快门: Ciallo~"
 #define FV_QUAL_TILE    "画质: 1.7MP 极速"
 #define FV_LUT_SW_FMT   "胶片滤镜开关: %s"
 #define FV_STYLE_FMT    "胶片风格: %s >"
@@ -73,7 +73,7 @@ unsigned film_native_view_step(struct film_native_view *v,unsigned now,
 #define FV_LUT_OFF_TILE "LUT 設定 (關) >"
 #define FV_ALBUM_TILE   "套色相冊 (0張) >"
 #define FV_DETAIL_TILE  "細節設定 >"
-#define FV_SOUND_TILE   "快門: 日文 Charo"
+#define FV_SOUND_TILE   "快門: Ciallo~"
 #define FV_QUAL_TILE    "畫質: 1.7MP 極速"
 #define FV_LUT_SW_FMT   "膠片濾鏡開關: %s"
 #define FV_STYLE_FMT    "膠片風格: %s >"

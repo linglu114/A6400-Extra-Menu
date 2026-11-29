@@ -60,15 +60,22 @@ int main(void) {
     sample(&m, 0, 0, 0);
     for (int i = 0; i < 12; ++i) sample(&m, 1, 0, 0);
     assert(!m.visible);
+    /* A hidden Appframework ticker can sample only once per second. A chord
+     * observed on one sample and still held on the next must open. */
     sample(&m, 0, 0, 0); sample(&m, 1, 1, 0);
-    now += 1000; sample(&m, 1, 1, 0);
-    for (int i = 0; i < 5; ++i) sample(&m, 1, 1, 0);
-    assert(!m.visible);
+    now += 1000;
     assert(sample(&m, 1, 1, 0) & FILM_MENU_OPENED);
     /* A fired continuous hold must survive a dispatch gap without toggling. */
     now += 1000; sample(&m, 1, 1, 0);
     for (int i = 0; i < 10; ++i) sample(&m, 1, 1, 0);
     assert(m.visible);
+    chord(&m); assert(!m.visible);
+    /* A dispatch pause beyond the stale-input budget needs a fresh 600 ms. */
+    sample(&m, 0, 0, 0); sample(&m, 1, 1, 0);
+    now += 2000; sample(&m, 1, 1, 0);
+    for (int i = 0; i < 5; ++i) sample(&m, 1, 1, 0);
+    assert(!m.visible);
+    assert(sample(&m, 1, 1, 0) & FILM_MENU_OPENED);
     chord(&m); assert(!m.visible);
     /* Invalid cache samples still require a new full release. */
     sample(&m, 0x7fffffff, 1, 0);

@@ -7,6 +7,9 @@ typedef unsigned char u8;
 #ifndef A6400_UI_MODULE_PATH
 #define A6400_UI_MODULE_PATH "/tmp_bt/a6400-ui-native.so"
 #endif
+#ifndef A6400_MTF2_HOOK_PATH
+#define A6400_MTF2_HOOK_PATH "/tmp_bt/a6400-mtf2-hook.so"
+#endif
 struct event {
     u32 sequence,tid,system,before_xy,mouse_button,after_xy,raw_xy,buttons;
     u32 module_handle,attach_result,native_result,transport_tag;
@@ -19,6 +22,7 @@ extern u32 mt_original_release(void *,void *) __attribute__((visibility("hidden"
 typedef void *(*open_fn)(const char *,int);
 typedef void *(*symbol_fn)(void *,const char *);
 typedef int (*attach_fn)(void *,u32);
+typedef int (*hook_install_fn)(void);
 
 static u32 current_tid(void)
 {
@@ -61,6 +65,21 @@ u32 ui_release_loader(void *system,void *message,const u32 *cfg)
                 int attached=attach(system,e->tid);
                 e->attach_result=(u32)attached;
                 if(attached) s->error=4;
+                else {
+                    void *hook=load(A6400_MTF2_HOOK_PATH,2);
+                    if(!hook) s->error=5;
+                    else {
+                        hook_install_fn install_hook=
+                            (hook_install_fn)symbol(hook,
+                                "a6400_mtf2_hook_install_v1");
+                        if(!install_hook) s->error=6;
+                        else {
+                            int hook_result=install_hook();
+                            e->transport_tag=(u32)hook_result;
+                            if(hook_result) s->error=7;
+                        }
+                    }
+                }
             }
         }
         __sync_synchronize();e->sequence=1;s->count=1;

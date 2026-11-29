@@ -26,7 +26,6 @@ def build(spec_path, out):
             ('a6400-charo-bind.elf', None, 0o755, True),
             ('a6400-charo-shutter.pcm', 29760, 0o644, True),
             ('a6400-charo-connect.pcm', 24768, 0o644, False),
-            ('a6400-charo-push.pcm', 18560, 0o644, False),
         ]
         for fname, exp_len, fmode, required in charo_specs:
             fpath = cdir / fname
@@ -96,8 +95,9 @@ def build(spec_path, out):
         'disable': {'persistent_root_marker': '/tmp/disable_hook',
                     'ram_markers': ['/tmp_bt/a6400-film.DISABLE', '/tmp_bt/a6400-film-capture.stop'],
                     'sound_marker': '/tmp/disable_charo',
-                    'sd_markers_supported': False,
-                    'note': 'Removing the SD bundle does not disable this local bootstrap. Use the persistent root marker before the next cold boot.'},
+                    'sd_markers_supported': True,
+                    'sd_markers': ['/mnt/disable_hook', '/mnt/disable.txt', '/mnt/A6400/DISABLE'],
+                    'note': 'The SD markers are checked before extraction and again before runtime. If Linux never mounts the SD card, use the persistent /tmp/disable_hook marker from a service shell.'},
         'files': [{'path': n, 'bytes': len(d), 'sha256': base.digest(d), 'mode': f'{m:o}'}
                   for n, (d, m) in sorted(files.items())],
         'bundle_entries': [{'path': n, 'bytes': len(d), 'sha256': base.digest(d), 'mode': f'{m:o}'}

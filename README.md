@@ -16,7 +16,7 @@
 - **V3.9 SSLF 基準（前代穩定版）**：
   - **`vendor/picojpeg.c` 位元等價倍速最佳化（無 NEON）**：實作 32-bit MSB 位元緩衝、暫存器快取 AC 解碼、DC-only EOB 快速通道與 `rt.c` 32-bit 字組 `memset`，`6MP` 解碼 CPU 於主機 `A6409675-original.JPG` 實測 **`decode_ms: 249 ms → 138 ms`**（全流程 `304 ms → 194 ms`，與 V3.5.1 輸出 JPEG 位元 100% 一致）。
   - **開機掛載與必開藍牙說明（`/etc/a6400-autoexec.so`）**：`HOOK_STUB` 與 `bootstrap-local.sh` 內建 `/tmp_bt` 掛載備援與 `/tmp/a6400-hook-err.log` 單行診斷；**實機確認 Sony A6400 / A6100 仍必須開啟「藍牙功能 = 開」（飛航模式 = 關，無需配對手機）**，開機時系統才會啟動藍牙子進程觸發 `/etc/ld.so.preload`（同時須開啟「觸控操作 = 開」）。
-  - **多組自訂快門音（Sony 24 kHz SDS ADPCM）／佇列 HUD／防截斷與 A6100/Windows 安全部署工具**：選用支援三組音檔槽位循環切換（`0x33 日文 Charo`、`0x34 Bling Bling / SD自訂`、`0x35 iPhone 快門`）與 `A:/A6400/CHARO.PCM`（須為 Sony 24 kHz SDS 32-byte ADPCM、`<= 29,760` B 原地安全覆寫）；新增 `a6400_ui_status_v1` 顯示即時轉檔數／`1024` 佇列進度；`pmca_deploy_v3_clite.py` 全命令 `<= 180` 字元分塊、掛載獨立 `2048k tmpfs` 並保護 `/etc` 與 `/tmp` 共享 `/dev/nflasha10` Inode，並內建 Windows 自動啟用（亦可用 `--safe-serial` 手動啟用）之 **`100 B / 20 ms` 分片寫入、`echo` + `wc -l` 冪等防重複寫入與 `__B64_L__` 行數校對**（實測支援 Sony A6100，含 `--rollback`、`--diag` 與 `/disable_hook` 升級指引）。
+  - **多組自訂快門音（Sony 24 kHz SDS ADPCM）／佇列 HUD／防截斷與 A6100/Windows 安全部署工具**：選用支援兩組音檔槽位循環切換（`0x33 Ciallo~`、`0x34 Bling Bling / SD自訂`）與 `A:/A6400/CHARO.PCM`（須為 Sony 24 kHz SDS 32-byte ADPCM、`<= 29,760` B 原地安全覆寫；`CHARO.PCM` 與內部 `charo` 標識為相容性保留）；新增 `a6400_ui_status_v1` 顯示即時轉檔數／`1024` 佇列進度；`pmca_deploy_v3_clite.py` 全命令 `<= 180` 字元分塊、掛載獨立 `2048k tmpfs` 並保護 `/etc` 與 `/tmp` 共享 `/dev/nflasha10` Inode，並內建 Windows 自動啟用（亦可用 `--safe-serial` 手動啟用）之 **`100 B / 20 ms` 分片寫入、`echo` + `wc -l` 冪等防重複寫入與 `__B64_L__` 行數校對**（實測支援 Sony A6100，含 `--rollback`、`--diag` 與 `/disable_hook` 升級指引）。
 - **V3.5.1 Fast SP（最近一期實機實拍數據）**：
   - **`1.7MP 極速 (1616×1080)` 實測**：`RAM_JOB_TIMING = 5,650 ~ 5,950 ms`（V3.5 Fast 為 `8.16 s`）
   - **`6MP 高清 (3000×2000)` 實測**：`RAM_JOB_TIMING = 17,490 ms`（V3.4 為 `33.41 s`、V3.5 為 `20.96 s`）
@@ -30,7 +30,7 @@
 > - **[開發與架構細節（docs/開發與架構細節.md）](docs/開發與架構細節.md)** — 完整記錄 V3.1 → V4.1 演進脈絡、硬體 `/proc/cpuinfo`（無 NEON）、解碼/編碼/Shell 各階段拆解、`1120-byte` UI 快照 ABI 與 `manifest.json` 欄位說明。
 > - **[社群實戰指南：A6400-V3.x 升級工作流程與經驗教訓（docs/A6400-V3.x升級工作流程與經驗教訓.md）](docs/A6400-V3.x升級工作流程與經驗教訓.md)** — 感謝 **阿杰** 貢獻同一台 A6400 連續四次升級實戰筆記（Windows 驅動包累積排查、SCSI INQUIRY 判據、上傳確認機制與排錯速查表）。
 > - **📦 [前往 GitHub Releases 下載最新預編譯包（V4.1 SLEM `hany` 公開雙語版 `v4.1-slem-hany`）](https://github.com/PCIEARIA/A6400-Extra-Menu/releases/latest)**（內含繁簡雙語 Windows WSL2 全離線一鍵包及 TC/SC 開機包；**請注意：繁體版須將相機系統語言設為「繁體中文」，簡體版須設為「简体中文」以免原廠字型缺字，並務必開啟相機「藍牙功能 = 開」與「觸控操作 = 開」**）
-> - **🔊 自訂快門音效（公開版預設不含音效，`charo=0`）**：公開倉庫與 Release 預設未隨附私人 `.pcm` 音效檔；**AI 或操作者在部署前應先詢問使用者是否需要導入快門音效（最多 3 個 `.mp3`）**——不需要則直接跳過，需要則由 AI 自動轉成 **單聲道 24 kHz Sony 32-byte SDS ADPCM**（`<= 29,760 / 24,768 / 18,560 B`）並完成重建與無需人工干預的一鍵刷入（詳見 [`docs/部署與操作規範.md`](docs/部署與操作規範.md#步驟-0ai部署前必問是否導入自訂快門音效最多-3-個確認後全程自動部署)）。
+> - **🔊 自訂快門音效（公開版預設不含音效，`charo=0`）**：公開倉庫與 Release 預設未隨附私人 `.pcm` 音效檔；**AI 或操作者在部署前應先詢問使用者是否需要導入快門音效（最多 2 個 `.mp3`）**——不需要則直接跳過，需要則由 AI 自動轉成 **單聲道 24 kHz Sony 32-byte SDS ADPCM**（`<= 29,760 / 24,768 B`）並完成重建與無需人工干預的一鍵刷入（詳見 [`docs/部署與操作規範.md`](docs/部署與操作規範.md#步驟-0ai部署前必問是否導入自訂快門音效最多-2-個確認後全程自動部署)）。
 
 ---
 
@@ -61,7 +61,7 @@
 | 版本 | 說明與實機畫面 |
 | --- | --- |
 | **V3.1 CLite（半透明卡片基礎外觀）** | 半透明深色浮動卡片、頂部 Sony Alpha 橘條、`LUT 濾鏡` 與 `膠片風格` 橘金側條高亮、右下角獨立 `關閉`／`返回` 按鈕、繁體中文顯示與左下角 Toast HUD；**V3.4～V3.5.1 Fast SP** 均沿用此卡片視覺規範並擴充第 3 列與左下角畫質切換鈕。<br><img src="docs/images/a6400-extra-menu-v3-clite.jpg" alt="A6400 V3 CLite 繁體中文半透明浮動卡片選單" width="460"> |
-| **V3.2 CLite（個人自訂快門音效擴充畫面）** | 於主選單加入 `快門聲: Charo (開啟)` 開關（音檔屬個人資產不隨本公開倉庫附帶；`tools/build_v3_clite.sh` 會於存在 `assets/a6400-charo-shutter.pcm` 時自動啟用，無音檔時自動編譯為無音效之標準 **V3.5.1 Fast SP**）。<br><img src="docs/images/a6400-extra-menu-v32-charo.jpg" alt="A6400 V3.2 CLite 自訂快門聲選單實拍畫面" width="460"> |
+| **V3.2 CLite（個人自訂快門音效擴充畫面）** | 於主選單加入 `快門聲: Ciallo~ (開啟)` 開關（音檔屬個人資產不隨本公開倉庫附帶；`tools/build_v3_clite.sh` 會於存在 `assets/a6400-charo-shutter.pcm` 時自動啟用，無音檔時自動編譯為無音效之標準 **V3.5.1 Fast SP**；檔名仍保留 `charo` 相容標識）。<br><img src="docs/images/a6400-extra-menu-v32-charo.jpg" alt="A6400 V3.2 CLite 自訂快門聲選單實拍畫面" width="460"> |
 | **V1 Beta（早期初版）** | 早期實機驗證版本，採全屏深色不透明背景、等寬純英文條狀按鈕（`LUT: ON/OFF`、`Film`、`Close`）。<br><img src="docs/images/a6400-extra-menu-camera.jpg" alt="A6400 V1 Beta 早期實機觸控選單" width="460"> |
 | **V0 早期測試原形** | 最早期的自製 OSD 觸控選單介面試驗畫面（`A6400 CUSTOM MENU / TOUCH TEST`）。<br><img src="docs/images/a6400-extra-menu-v0-early.jpg" alt="A6400 V0 早期 OSD 觸控測試原形" width="460"> |
 | **社群跨機身移植紀錄（`A7R4A`）** | 2026-11-17 社群開發者基於本專案架構移植至 Sony A7R4A 之選單點亮紀錄（僅作開發參考，非 A6400 機身之地址須自行校準）。<br><img src="docs/images/community-a7r4a-film-menu.jpg" alt="社群移植至 A7R4A 的 Film Menu 實機測試畫面" width="460"> |
@@ -92,7 +92,7 @@
 | 項目 | 實測狀態與數據 |
 | --- | --- |
 | MENU＋放大鏡召喚、觸控關閉、重複開關 | 已於多代實機驗證（維持 `20 秒` 閒置自動隱藏與無限重複召喚；需先輕觸一次螢幕） |
-| **V3.9 SSLF 實機冷開機與實拍轉檔** | **已於實機驗收（`package=7ec416fa937fab67`）**：冷開機自動掛勾 `pid=149`（`/tmp/a6400-hook-err.log` 無錯誤）、三組 24 kHz Sony SDS 音效 `MS_BIND` 成功；`A6409868.JPG`（`portra_400 grain=2 halation=1` `1.7MP`）實測 `decode_ms=1166`、`film_ms=496`、`encode_ms=1147`、**`RAM_JOB_TIMING total_ms=6690`**（`result=0`、`target_verified=1`）；冷開機插線跑 `--diag` 免 `/disable_hook` 即一次切入 `054C:0336` |
+| **V3.9 SSLF 實機冷開機與實拍轉檔** | **已於實機驗收（`package=7ec416fa937fab67`）**：冷開機自動掛勾 `pid=149`（`/tmp/a6400-hook-err.log` 無錯誤）、兩組 24 kHz Sony SDS 音效 `MS_BIND` 成功；`A6409868.JPG`（`portra_400 grain=2 halation=1` `1.7MP`）實測 `decode_ms=1166`、`film_ms=496`、`encode_ms=1147`、**`RAM_JOB_TIMING total_ms=6690`**（`result=0`、`target_verified=1`）；冷開機插線跑 `--diag` 免 `/disable_hook` 即一次切入 `054C:0336` |
 | **1.7MP / 6MP 畫質切換 ＋ 膠片細節（顆粒 0–3／光暈 開關）** | **已於實機冷開機實拍驗證**（切換 `grain=0 halation=0` 後，`MENU_JOB` 與 `RAM_JOB_RENDER_START` 即時套用） |
 | **`1.7MP 極速` 冷開機單張總耗時（`RAM_JOB_TIMING`）** | **V3.5.1 Fast SP**（`0/0`）：`5,650 ms` / `5,950 ms`；**V3.9 SSLF**（`portra_400 2/1`）：**`6,690 ms`** |
 | **`6MP 高清` 冷開機單張總耗時（`RAM_JOB_TIMING`）** | **`17,490 ms`**（V3.5.1 Fast SP 實拍 `A6409842`；V3.5 Fast 為 `20,960 ms`、V3.4 為 `33,410 ms`；V3.9 主機基準 6MP `decode_ms` 再降至 `138 ms`） |

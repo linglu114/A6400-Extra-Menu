@@ -1,5 +1,12 @@
 #include "film_menu.h"
 
+#ifndef A6400_FILM_INPUT_GAP_MS
+/* The camera's hidden Appframework ticker can run at 1 Hz. Keep an observed
+ * chord across that cadence while still discarding stale held-key state after
+ * a substantially longer dispatch pause. */
+#define A6400_FILM_INPUT_GAP_MS 1250u
+#endif
+
 static const char *const stock_keys[10] = {
     "PORTRA_400", "CINESTILL_800T", "FUJI_PROVIA", "KODAK_GOLD", "TRI_X_400",
     "CLASSIC_CHROME", "AGFA_ULTRA_100", "POLAROID_669", "FUJI_ACROS", "POLAROID_PX680"
@@ -39,7 +46,8 @@ unsigned film_menu_input(struct film_menu *m, unsigned now, int menu, int zoom, 
     int keys_valid = (menu == 0 || menu == 1) && (zoom == 0 || zoom == 1);
     if (!keys_valid)
         m->released = m->pending = m->fired = 0;
-    else if (m->have_sample && now - m->last_sample > 250u) {
+    else if (m->have_sample &&
+             now - m->last_sample > A6400_FILM_INPUT_GAP_MS) {
         /* A native screen transition can pause our callback. Discard elapsed
          * hold time, but retain an observed release and an already-fired latch.
          * The same physical hold must supply a fresh600ms after the gap; keys

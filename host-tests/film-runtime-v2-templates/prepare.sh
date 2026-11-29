@@ -23,6 +23,7 @@ if test -e /tmp/disable_hook || test -e /mnt/disable_hook ||
     echo FILM_STAGE_DISABLED
     exit 10
 fi
+"$BB" rm -f /tmp/a6400-charo-push.pcm "$RAM/a6400-charo-push.pcm" || fail legacy_charo_cleanup
 test -d "$ROOT" && test ! -L "$ROOT" || fail source_directory
 # Check every source before copying even the first executable.
 while read -r name dest expected mode; do

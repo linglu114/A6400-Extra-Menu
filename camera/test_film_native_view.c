@@ -47,6 +47,8 @@ int main(void) {
     unsigned previous=drawings;
     for(int i=0;i<20;i++)tick(&v,0,0,0,6,32767,32767);
     assert(drawings==previous); /* Release enum 6 is not truthy/down. */
+    for(int i=0;i<20;i++)tick(&v,0,0,0,0,32767,32767);
+    assert(visible && v.menu.visible); /* Idle/gap samples do not close. */
     tick(&v,0,0,0,5,180,150);assert(!persistence && v.menu.selected==FILM_HIT_OPEN_LUT);
     previous=drawings;
     for(int i=0;i<10;i++)tick(&v,0,0,0,5,180,150);
@@ -90,8 +92,9 @@ int main(void) {
     tap(&v,510,418);assert(v.menu.page==FILM_MENU_HOME);
     tap(&v,510,418);assert(!visible && !v.menu.visible);
     chord(&v);assert(visible);
-    tick(&v,0,0,0,5,180,150); /* Incomplete gesture followed by invalid input. */
-    tick(&v,0,0,0,0,180,150);assert(!visible && persistence==7);
+    tick(&v,0,0,0,5,180,150); /* Incomplete gesture followed by idle sample. */
+    tick(&v,0,0,0,0,180,150);
+    assert(visible && v.menu.visible && v.menu.selected==FILM_HIT_OPEN_LUT);
     film_native_view_hide(&v);assert(!visible && persistence==7);
     assert(film_native_view_row(&v.menu,7,labels[0],80,0,0,0,0)==-1);
     puts("NATIVE_FILM_VIEW_OK");

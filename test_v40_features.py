@@ -436,7 +436,7 @@ int model_menu_visible(void) { return ui.view.menu.visible; }
             lib.model_tick(25, 5, 510, 418, 0, 0)
             lib.model_tick(25, 6, 32767, 32767, 0, 0)
 
-            # 6) Simplified Chinese (-DA6400_UI_LANG_SC=1) + 3-sound compile & strings check
+            # 6) Simplified Chinese (-DA6400_UI_LANG_SC=1) + multi-sound compile & strings check
             so_sc = d / 'v40_model_sc.so'
             subprocess.run([
                 'cc', '-std=c11', '-shared', '-fPIC', '-Wall', '-Wextra', '-Werror',
@@ -457,11 +457,11 @@ int model_menu_visible(void) { return ui.view.menu.visible; }
             lib_sc.model_tick(25, 5, 450, 310, 0, 0)
             lib_sc.model_tick(25, 6, 32767, 32767, 0, 0)
             self.assertEqual(lib_sc.model_text_at(4).decode('utf-8'), '画质: 12MP 超清')
-            # Check 3-sound SC label on Bottom-Left tile, then LUT (x=180,y=150) -> Details/V4 (x=160,y=418)
+            # Check multi-sound SC label on Bottom-Left tile, then LUT (x=180,y=150) -> Details/V4 (x=160,y=418)
             self.assertEqual(lib_sc.model_text_at(3).decode('utf-8'), '快门: 静音')
             lib_sc.model_tick(25, 5, 180, 310, 0, 0)
             lib_sc.model_tick(25, 6, 32767, 32767, 0, 0)
-            self.assertEqual(lib_sc.model_text_at(3).decode('utf-8'), '快门: 日文 Charo')
+            self.assertEqual(lib_sc.model_text_at(3).decode('utf-8'), '快门: Ciallo~')
             lib_sc.model_tick(25, 5, 180, 150, 0, 0)  # Open LUT Settings
             lib_sc.model_tick(25, 6, 32767, 32767, 0, 0)
             lib_sc.model_tick(25, 5, 160, 418, 0, 0)  # Open Details/V4 inside LUT

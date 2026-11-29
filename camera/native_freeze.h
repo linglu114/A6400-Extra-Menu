@@ -4,6 +4,9 @@
 #include <time.h>
 #include <sys/syscall.h>
 #include "im_pid_find.h"
+#ifndef A6400_FREEZE_TIMEOUT_MS
+#define A6400_FREEZE_TIMEOUT_MS 2000u
+#endif
 static pid_t freeze_tids[512];
 static unsigned freeze_count,freeze_attached;
 /* Successful detach is recorded independently: a partial resume must not
@@ -12,8 +15,15 @@ static unsigned char freeze_owned[512],freeze_stopped[512];
 static unsigned char freeze_stop_signals[512];
 static unsigned long long freeze_begin;
 static unsigned long long freeze_ms(void) {
+#ifdef A6400_FREEZE_USE_GETTIMEOFDAY
+    struct { long sec, usec; } t;
+    if(syscall(SYS_gettimeofday,&t,0))return 0;
+    unsigned ms = (unsigned)t.sec*1000u+(unsigned)t.usec/1000u;
+    return ms;
+#else
     struct timespec t;if(syscall(SYS_clock_gettime,CLOCK_MONOTONIC,&t))return 0;
     return (unsigned long long)t.tv_sec*1000+t.tv_nsec/1000000;
+#endif
 }
 static int freeze_enumerate(pid_t *out,unsigned *count) {
     char task_dir[64];
@@ -84,8 +94,9 @@ static int freeze_process(void) {
         freeze_owned[i]=1;freeze_stopped[i]=freeze_stop_signals[i]=0;
         freeze_attached++;
         unsigned long long elapsed=freeze_ms()-freeze_begin;
-        if(elapsed>2000 ||
-           freeze_wait_sigstop(freeze_tids[i],&freeze_stop_signals[i],&freeze_owned[i],2000-elapsed)) {
+        if(elapsed>A6400_FREEZE_TIMEOUT_MS ||
+           freeze_wait_sigstop(freeze_tids[i],&freeze_stop_signals[i],&freeze_owned[i],
+                               A6400_FREEZE_TIMEOUT_MS-elapsed)) {
             result=-96;goto fail;
         }
         freeze_stopped[i]=1;

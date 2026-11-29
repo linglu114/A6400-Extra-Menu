@@ -9,7 +9,10 @@ python3 - "$ROOT/host-tests/camera-mpr_monio.elf" "$OUT" <<'PY'
 from pathlib import Path
 import hashlib,sys
 p,out=map(Path,sys.argv[1:]);d=p.read_bytes();h=2166136261
-assert hashlib.sha256(d).hexdigest()=='300ed9c5a90dc26c3390b5fdd85c5a6e4d5f26e24c6022aa56832f83a47a96bf'
+assert hashlib.sha256(d).hexdigest() in {
+ '300ed9c5a90dc26c3390b5fdd85c5a6e4d5f26e24c6022aa56832f83a47a96bf',
+ 'ca25a27d8fce767916fef32ac8d4f556ab2b76a408d174f6712265adbc863f8c',
+}
 for b in d:h=((h^b)*16777619)&0xffffffff
 (out/'capture_probe_build.h').write_text(
  '#define CAPTURE_MONITOR "/usr/bin/mpr_monio.elf"\n'

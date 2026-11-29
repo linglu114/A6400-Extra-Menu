@@ -1,16 +1,18 @@
+ARTIFACTS := $(CURDIR)/../artifacts/build/camera
+
 ifeq ($(HOST),1)
 CC := cc
 CXX := c++
-BUILD := film-build-host
-TARGET := host/film_jpeg
+BUILD := $(ARTIFACTS)/film-build-host
+TARGET := $(ARTIFACTS)/host/film_jpeg
 COMMON := -O2 -DA6400_FILM_HOST -Wall -Wextra -Werror
 LINK :=
 RUNTIME :=
 else
 CC := arm-linux-gnueabihf-gcc
 CXX := arm-linux-gnueabihf-g++
-BUILD := film-build-arm
-TARGET := film_jpeg.elf
+BUILD := $(ARTIFACTS)/film-build-arm
+TARGET := $(ARTIFACTS)/film_jpeg.elf
 COMMON := -O2 -mcpu=cortex-a5 -mfpu=vfpv3-d16 -mfloat-abi=hard -ffreestanding -fno-builtin -fno-stack-protector -ffunction-sections -fdata-sections -fno-pie -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0 -Wall -Wextra -Werror
 LINK := -nostdlib -static -no-pie -Wl,--gc-sections -Wl,-s -Wl,-e,_start
 RUNTIME := $(BUILD)/rt.o
@@ -18,11 +20,11 @@ endif
 ifeq ($(JOB),1)
 COMMON += -DA6400_FILM_JOB
 ifeq ($(HOST),1)
-BUILD := film-build-job-host
-TARGET := host/film_job
+BUILD := $(ARTIFACTS)/film-build-job-host
+TARGET := $(ARTIFACTS)/host/film_job
 else
-BUILD := film-build-job
-TARGET := film_job.elf
+BUILD := $(ARTIFACTS)/film-build-job
+TARGET := $(ARTIFACTS)/film_job.elf
 RUNTIME := $(BUILD)/rt.o
 endif
 endif
@@ -32,6 +34,7 @@ OBJECTS := $(BUILD)/film_jpeg.o $(BUILD)/author_film.o $(BUILD)/picojpeg.o $(BUI
 .PHONY: all
 all: $(TARGET)
 $(TARGET): $(OBJECTS)
+	mkdir -p $(dir $@)
 	$(CXX) $(LINK) $^ $(if $(RUNTIME),-lgcc,) -o $@
 $(BUILD):
 	mkdir -p $@

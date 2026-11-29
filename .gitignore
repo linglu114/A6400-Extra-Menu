@@ -41,8 +41,21 @@ assets/
 
 # 本地編譯與 Python 暫存
 build/
+artifacts/
+/build-*/
+/analysis-artifacts/
+/recovery-markers/
 camera/*-build*/
 __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# 根目錄歷史實機日誌與產生檔；保留檔案，只避免污染 git status
+/a6400-*.txt
+/A6400-*-Win-WSL-Lite/
+/fwtool_log.txt
+/manifest.json
+/manifest.partial.json
+/mtf2-cn-patch-report.json
+/pull.log

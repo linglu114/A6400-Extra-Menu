@@ -4,6 +4,67 @@
 
 ---
 
+## [MTF2 v55 Input-Chain Read-Only Probe] - 2026-11-27（已刷入，待冷启动）
+
+- **新增独立输入链探针**：只读包装 `InputService::callback_panel`、
+  `InputService::createEvent`、`InputService::pushFilterEvent`，记录真实物理
+  Center 的 24 字节事件、事件 ID、类型、对象指针和 press/release 顺序。
+- **第三层 observation 模式**：触摸只记录，不改变选择、不预览、不确认、
+  不取消、不合成按键；此包不实现设置提交。
+- **修复审计阻塞项**：补齐 `callback_panel` 的 PC 相对 `r6` guard literal
+  重定位；修正 `createEvent` 入口字面量位移；RX 恢复失败时回滚补丁。
+- **构建**：`artifacts/build/20261127-v55-input-probe/candidate-r4`，
+  package `e50c2ecd4b600556`，hook
+  `dda8460d5ee720a5622c656942bdda7ed2f4f1d6747fd9a6a9f8bc59ad5e7cd0`。
+- **独立审计**：全新子代理 `/root/v55_final_audit_agent_five` 判定
+  `PASS_WITH_LIMITATIONS`，仅放行实机只读输入链采集。
+- **实机部署**：`V3_CLITE_DEPLOY_OK`，当前为
+  `INSTALLED_PENDING_MANUAL_COLD_BOOT`。
+- **下一步**：冷启动后先按物理 Center，确认它是否提交；在其行为确认前
+  禁止继续按键注入或构造提交候选。
+
+## [MTF2 v52 Key Enter Commit] - 2026-11-27（实机失败，已废弃）
+
+- **改用单一按键事件尝试提交**：v50 的 `apply_popup(view)` 只预览，v51 的 `confirm_popup(popup)` 实测仍不提交；v52 在设置高亮与索引后投递一次 `0x15010052`，事件类型 `4`。
+- **实机结果**：在第三层点击选项尝试切换后，相机卡死并自动重启。v52 不得继续复用。
+- **路径不等价**：固件正常面板路径由 `InputService::callback_panel()` 形成事件，再调用 `InputService::createEvent()` 和 `InputService::pushFilterEvent()`；v52 直接构造 `Event` 并调用 `EventManager::push()`，绕过了原生过滤/按键模式/锁存层。
+- **语义冲突**：`0x15010052` 只确认在 A6400 第二层行进入路径有效；同类 ZV-E10 项目记录中心键为 `0x15010040`（按下 `0x42`、松开 `0x41`），并把 `0x52` 记录为 Up。不能把该编号跨状态或跨机型直接复用。
+- **不重复提交**：单次触控内不再同时调用 `apply_popup()` 或 `confirm_popup()`；C/D 选项仍只记录、不执行。
+- **验证**：48 项回归通过；独立审计重算 hook、包 ID、manifest/bootstrap pin 和 tar 差异，结论 `ALLOW_FLASH`、无 BLOCKER。
+- **后续结论**：新增独立审计将“继续按键猜测并刷机”判为 `BLOCK`。在取得 A6400 第三层 popup 内真实物理 Center 的完整只读输入/动作序列前，不再构建或刷入提交候选。证据见 `artifacts/research/20261127-similar-projects-survey/AUDIT.md`。
+
+## [MTF2 v51 Native Popup Confirm] - 2026-11-27（已被 v52 替代）
+
+- **修复第三层选项只预览不提交**：v50 已能命中并选中普通选项，但仍调用事件 11 的 `apply_popup(view)` 预览体。v51 改为在 `set_popup_row()` 后调用原生 `confirm_popup(popup)`。
+- **原生确认链**：`confirm_popup=0x005B038A` 会读取 `popup+0x648C/648D` 计算实际选项，构造 `ParamList`，读取 `popup+0x277C` 的事件 ID，并调用 `AppWidgetBase::pushEvent(event_id, ParamList)`。
+- **保持安全边界**：C/D 选项仍只记录、不执行；普通 A/B 选项提交后不再额外注入 `KEY_MENU`，避免与原生确认事件竞争。
+- **验证**：48 项回归通过；独立审计确认提交调用链、包差异、UI 逐字节一致及全部 pin，结论 `ALLOW_FLASH`、无 BLOCKER。
+- **实机部署**：`package=e9034eefa86493d8` 已完成上传与相机侧 SHA-256 校验，部署器返回 `V3_CLITE_DEPLOY_OK`。等待冷启动验证数值切换及自动/手动退出。
+
+## [MTF2 v50 Derived Setting Node] - 2026-11-27（已被 v52 替代）
+
+- **修复第三层叶节点被误拒绝**：v49 只接受基类 `CmnViewSettingNode` 虚表；实机“伽马显示辅助”节点实际为 `CmnViewSettingNodeSLogDispAssist`，导致触控在 `popup_branch=1` 提前退出。
+- **有界结构校验**：仅当派生节点对象可读、虚表属于 `CautionConfig.so`、子节点数组对齐可读且数量在合法范围内时才放行；不调用派生节点虚函数。
+- **实机根因证据**：`pnode=0x00370c40`、vptr=`0x16bf3858`（RVA `0x00af5858`，对应 `_ZTV32CmnViewSettingNodeSLogDispAssist+8`），`pnode+4=0x00370c70`、`pnode+8=6`，六个子节点均使用基类虚表。
+- **验证**：31 项主代理回归与 48 项独立审计回归通过；独立审计结论 `ALLOW_FLASH`、无 BLOCKER。
+- **实机部署**：`package=9224ef1aa6900991` 已完成上传与相机侧 SHA-256 校验，部署器返回 `V3_CLITE_DEPLOY_OK`。等待拔电池冷启动及第三层触控复测。
+
+## [MTF2 v49 Third-Layer Diagnostics] - 2026-11-27（已被 v52 替代）
+
+- **第三层只读诊断字段**：原生 MENU hook 新增 `popup`、`pnode`、`total`、`visible`、`top`、`highlight`、实际选项、`popup+0x277C` 确认事件 ID、`ViewSettingMenu` 状态、分支码及控件命中掩码。
+- **补齐弹层控件观察面**：诊断现在检查原有 A/B 两组选项以外，也记录 `popup+0x4368+row*0x220`、`popup+0x5028+row*0x220`，以及真实面板 `popup+0x314`、滚动条和三个辅助边缘控件。
+- **不改变现有触控语义**：C/D 组本轮只记录，命中后标为 `unsupported`；普通选项仍保留旧 `apply_popup` 路径，供实机确认 `popup+0x277C` 事件 ID 和具体控件类型后，再切换到原生 `confirm_popup`。
+- **状态监视器升级 ABI v2**：`a6400-mtf2-status-monitor.elf` 能同时输出旧状态与新的第三层诊断字段。
+- **验证**：focused hook 10/10、first-layer package 5/5、node-vtable package 7/7、UI/runtime 8/8，项目布局检查通过；独立子代理终审无 BLOCKER。
+- **实机部署**：`package=cc13a82176ba9602` 已通过 `A6400Deployer` 的 `--safe-serial` 流程完成上传、相机侧解码及 SHA-256 校验，部署器返回 `V3_CLITE_DEPLOY_OK`。当前等待断开 USB、拔电池冷启动及第三层字段采样。
+
+## [MTF2 v48 Native First-Layer Capture] - 2026-11-27
+
+- **原生 MENU 第一層觸控改為構造器捕獲**：v47 診斷確認正常模式下 64 MiB 堆掃描可能以 `gcand=0` 結束；v48 改為 hook `viewUnified2.so:0x001F976E ViewGlobalMenuToInstance`，在構造完成後保存實際 `ViewGlobalMenu` 物件，堆掃描僅作回退。
+- **修復 10 字節 Thumb 跳板對齊**：入口改為 `LDR.W PC,[PC,#4] + NOP + aligned pointer@+6`，原函數 trampoline 使用 `prologue + NOP + LDR.W PC@+0x0C + target@+0x10`，避免未對齊字面量導致 fault。
+- **第一層快取生命週期**：首次點擊未命中時保留物件以支援重試；成功進入第二層後清除，下一次返回第一層由構造器重新捕獲。所有使用前仍複驗 vptr、controller、rows/ids 和 `isHit`。
+- **實機驗證**：`package=420a6a67add36e8e` 冷啟動後，正常模式第一層、進入第二層、返回第一層再次點擊及第二層觸控均正常；MTF2 focused `25/25`、安全 runtime/UI `8/8`，兩份獨立子代理終審無 BLOCKER。
+
 ## [V4.3 SLEM (未釋出)] - 2026-11-24（開發驗證中）
 
 - **雙重曝光穩定性與一鍵取消重拍升級**：
@@ -66,8 +127,8 @@
 - **免依賴藍牙開機自動掛載 `/tmp_bt` ＋ `/etc/a6400-autoexec.so`**：
   - [`tools/build_autoexec_hook.py`](tools/build_autoexec_hook.py) 與 [`host-tests/film-runtime-v2-templates/bootstrap-local.sh`](host-tests/film-runtime-v2-templates/bootstrap-local.sh) 在 `/tmp_bt` 仍為唯讀根目錄時自動掛載 `size=2048k tmpfs`，建立鎖失敗時於 `/tmp/a6400-hook-err.log` 寫入單行診斷（無須再強迫維持 `Bluetooth 功能 = 開`）。
 - **多組自訂快門音切換與 SD 卡安全覆寫**：
-  - [`camera/charo_bind.c`](camera/charo_bind.c) 擴充支援三組 `MS_BIND` 可選槽位（`0x33 Dslr_Emnt_WPS_Connect.bin`、`0x34 Dslr_Emnt_WPS_PBC.bin`、`0x35 Dslr_Emnt_WPS_Push.bin`）與 `--apply` 命令。
-  - [`camera/native_film_ui_trial3.c`](camera/native_film_ui_trial3.c) 與 [`host-tests/build_ui_trial3.sh`](host-tests/build_ui_trial3.sh) 支援單槽與多槽（`A6400_CHARO_MULTI=1`）循環切換：`日文 Charo` → `Bling Bling`（或 `SD自訂`）→ `iPhone 快門` → `關閉`。
+  - [`camera/charo_bind.c`](camera/charo_bind.c) 擴充支援兩組 `MS_BIND` 可選槽位（`0x33 Dslr_Emnt_WPS_Connect.bin`、`0x34 Dslr_Emnt_WPS_PBC.bin`）與 `--apply` 命令。
+  - [`camera/native_film_ui_trial3.c`](camera/native_film_ui_trial3.c) 與 [`host-tests/build_ui_trial3.sh`](host-tests/build_ui_trial3.sh) 支援單槽與雙槽（`A6400_CHARO_MULTI=1`）循環切換：`Ciallo~` → `Bling Bling`（或 `SD自訂`）→ `關閉`。內部檔名與變數仍保留 `charo` 以維持相容。
   - [`camera/film_native_command.c`](camera/film_native_command.c) 新增只讀 `IFSYS sound` 命令讀取 SD 卡 `A:/A6400/CHARO.PCM`／`SHUTTER.PCM`（`1–29,760 B`）原地覆寫 `tmpfs`；**明確規範音效必須編碼為 Sony 24 kHz SDS 32-byte ADPCM**（含對應驗證結果：43–50 dB SNR、`bad_hdr=0`）。
 - **選單即時狀態顯示（`a6400_ui_status_v1`）**：
   - 在維持 `sizeof(ui) == 1120` 快照 ABI 不變前提下，新增獨立導出結構 `a6400_ui_status_v1`（magic `0x53544156`），於主標題列即時顯示轉檔中／已轉張數與 `/1024` 佇列容量，並於「膠片細節」分頁底部顯示 `佇列:M/1024 | 畫質`。

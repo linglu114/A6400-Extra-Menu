@@ -327,7 +327,7 @@ void model_open_home(void) { ui.view.menu.visible=1; ui.view.menu.page=FILM_MENU
                 lib.model_open_home()
                 lib.model_tick(20, 6, 32767, 32767, 0)
 
-            self.assertEqual(lib.model_row3().decode('utf-8'), '快門: 日文 Charo')
+            self.assertEqual(lib.model_row3().decode('utf-8'), '快門: Ciallo~')
             lib.model_tick(20, 6, 32767, 32767, 0)  # establish touch_ready=1 without pressing
             fire_shutter()
             self.assertEqual((lib.model_beeps(), lib.model_beep_id()), (1, 0x33))
@@ -345,34 +345,28 @@ void model_open_home(void) { ui.view.menu.visible=1; ui.view.menu.page=FILM_MENU
             self.assertEqual((lib.model_beeps(), lib.model_beep_id()), (3, 0x34))
 
             tap_row3()
-            self.assertEqual(lib.model_row3().decode('utf-8'), '快門: iPhone 快門')
-            self.assertEqual((lib.model_beeps(), lib.model_beep_id()), (4, 0x35))
-            fire_shutter()
-            self.assertEqual((lib.model_beeps(), lib.model_beep_id()), (5, 0x35))
-
-            tap_row3()
             self.assertEqual(lib.model_row3().decode('utf-8'), '快門: 靜音')
-            self.assertEqual(lib.model_beeps(), 5)
+            self.assertEqual(lib.model_beeps(), 3)
             fire_shutter()
-            self.assertEqual(lib.model_beeps(), 5)
+            self.assertEqual(lib.model_beeps(), 3)
 
             tap_row3()
-            self.assertEqual(lib.model_row3().decode('utf-8'), '快門: 日文 Charo')
-            self.assertEqual((lib.model_beeps(), lib.model_beep_id()), (6, 0x33))
+            self.assertEqual(lib.model_row3().decode('utf-8'), '快門: Ciallo~')
+            self.assertEqual((lib.model_beeps(), lib.model_beep_id()), (4, 0x33))
 
             # Zero-CD rapid single taps fire immediately every time
             lib.model_tick(50, 6, 32767, 32767, 1)
             lib.model_tick(30, 6, 32767, 32767, 0)
             lib.model_tick(50, 6, 32767, 32767, 1)
             lib.model_tick(30, 6, 32767, 32767, 0)
-            self.assertEqual(lib.model_beeps(), 8)
+            self.assertEqual(lib.model_beeps(), 6)
 
             # Hi+ continuous hold: fires at press (t=0), then after 180ms hold, then every 95ms!
-            lib.model_tick(20, 6, 32767, 32767, 1)  # press -> beep #9
-            self.assertEqual(lib.model_beeps(), 9)
+            lib.model_tick(20, 6, 32767, 32767, 1)  # press -> beep #7
+            self.assertEqual(lib.model_beeps(), 7)
             for _ in range(15):  # hold 450ms (15 * 30ms): hits 180ms (+1), 275ms (+1), 370ms (+1)
                 lib.model_tick(30, 6, 32767, 32767, 1)
-            self.assertGreaterEqual(lib.model_beeps(), 12)
+            self.assertGreaterEqual(lib.model_beeps(), 10)
             beeps_before_release = lib.model_beeps()
             lib.model_tick(30, 6, 32767, 32767, 0)  # release stops burst immediately
             lib.model_tick(300, 6, 32767, 32767, 0)

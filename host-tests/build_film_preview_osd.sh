@@ -25,9 +25,12 @@ PY
 CC=arm-linux-gnueabihf-gcc
 COMMON="-march=armv7-a+fp -mfpu=vfpv3-d16 -mfloat-abi=hard -mthumb -Os -fno-unwind-tables -fno-asynchronous-unwind-tables -ffunction-sections -fdata-sections -Wall -Wextra -Werror -fno-stack-protector -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0"
 $CC $COMMON -std=c11 -fPIE -I"$OUT" -I"$ROOT/camera" -c "$ROOT/camera/film_preview_osd.c" -o "$OUT/preview-osd.o"
+$CC $COMMON -std=c11 -fPIE -I"$ROOT/camera" -c "$ROOT/camera/libc_compat_old.c" -o "$OUT/libc_compat_old.o"
 $CC $COMMON -c "$ROOT/camera/film_settings_start.S" -o "$OUT/start.o"
 $CC -mfloat-abi=hard -nostdlib -pie -Wl,--gc-sections,-s,-e,_start,-z,now,--dynamic-linker=/lib/ld-linux.so.3 \
- "$OUT/start.o" "$OUT/preview-osd.o" -Wl,--no-as-needed "$LIBS/libc-2.11.2.so" -lgcc \
+ -Wl,-rpath-link,"$LIBS" \
+ "$OUT/start.o" "$OUT/preview-osd.o" "$OUT/libc_compat_old.o" \
+ -Wl,--no-as-needed "$LIBS/libc-2.11.2.so" -lgcc \
  -o "$OUT/a6400-film-preview.elf"
 arm-linux-gnueabihf-readelf -lWdVs "$OUT/a6400-film-preview.elf" > "$OUT/elf-compatibility.txt"
 python3 - "$OUT/elf-compatibility.txt" <<'PY'

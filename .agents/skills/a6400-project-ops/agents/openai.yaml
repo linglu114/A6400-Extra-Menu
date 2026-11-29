@@ -1,0 +1,4 @@
+interface:
+  display_name: "A6400 Project Ops"
+  short_description: "Route context, enforce evidence, and manage safe A6400 changes"
+  default_prompt: "Use $a6400-project-ops to bootstrap this repository, load the minimum handoff context, and enforce the project workflow."

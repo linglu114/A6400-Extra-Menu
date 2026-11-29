@@ -32,6 +32,10 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <cstdlib>
+
+extern "C" void *malloc(size_t);
+extern "C" void free(void *);
 
 #define JPGE_MAX(a,b) (((a)>(b))?(a):(b))
 #define JPGE_MIN(a,b) (((a)<(b))?(a):(b))

@@ -13,11 +13,15 @@ import hashlib,sys
 monitor,out=map(Path,sys.argv[1:3])
 stage=sys.argv[3]
 assert stage in ('0','1'),'FILM_NATIVE_BOOT_STAGE must be 0 or 1'
-expected='f2ab9ba60dd0b3d327e64b10b8e6c5451d59e6026a1b6702578852088cfd2a84'
+expected={
+    'f2ab9ba60dd0b3d327e64b10b8e6c5451d59e6026a1b6702578852088cfd2a84',
+    'c5d9b0c456d87d3db6d7bfece19b1c687d0649ac6cc02c8bdc37bdabbd2a74ef',
+}
 if not monitor.is_file():
     raise SystemExit('Pinned camera-mwf_monio.elf missing; supply exact original monitor locally')
 data=monitor.read_bytes()
-assert hashlib.sha256(data).hexdigest()==expected,'native monitor SHA-256 mismatch'
+actual=hashlib.sha256(data).hexdigest()
+assert actual in expected,'native monitor SHA-256 mismatch'
 h=2166136261
 for b in data:h=((h^b)*16777619)&0xffffffff
 input_path='/tmp_bt/a6400-film-boot.copy' if stage=='1' else '/tmp_bt/a6400-film-job/input.jpg'
@@ -28,14 +32,17 @@ input_path='/tmp_bt/a6400-film-boot.copy' if stage=='1' else '/tmp_bt/a6400-film
  f'#define FILM_NATIVE_MONITOR_BYTES {len(data)}u\n'
  f'#define FILM_NATIVE_MONITOR_FNV 0x{h:08x}u\n'+
  ('#define FILM_NATIVE_BOOT_STAGE_PATH "A:/A6400/RUNTIME/BOOT0014.TAR"\n' if stage=='1' else ''))
-print('PINNED_MONITOR',monitor,expected)
+print('PINNED_MONITOR',monitor,actual)
 PY
 CC=arm-linux-gnueabihf-gcc
 COMMON="-march=armv7-a+fp -mfpu=vfpv3-d16 -mfloat-abi=hard -marm -Os -fno-unwind-tables -fno-asynchronous-unwind-tables -ffunction-sections -fdata-sections -Wall -Wextra -Werror -fno-stack-protector -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0"
 $CC $COMMON -mthumb -std=c11 -fPIE -DRESPONSE_BYTES=131072u -DHISTORY_BYTES=262144u -DFILM_NATIVE_STARTUP_MS=180u -DFILM_NATIVE_QUIET_MS=45u -I"$OUT" -c "$ROOT/camera/film_native_command.c" -o "$OUT/native-command.o"
+$CC $COMMON -mthumb -std=c11 -fPIE -I"$ROOT/camera" -c "$ROOT/camera/libc_compat_old.c" -o "$OUT/libc_compat_old.o"
 $CC $COMMON -c "$ROOT/camera/film_settings_start.S" -o "$OUT/start.o"
 $CC -mfloat-abi=hard -nostdlib -pie -Wl,--gc-sections,-s,-e,_start,-z,now,--dynamic-linker=/lib/ld-linux.so.3 \
- "$OUT/start.o" "$OUT/native-command.o" -Wl,--no-as-needed "$LIBS/libc-2.11.2.so" -lgcc \
+ -Wl,-rpath-link,"$LIBS" \
+ "$OUT/start.o" "$OUT/native-command.o" "$OUT/libc_compat_old.o" \
+ -Wl,--no-as-needed "$LIBS/libc-2.11.2.so" -lgcc \
  -o "$OUT/a6400-film-native-command.elf"
 arm-linux-gnueabihf-readelf -lWdVs "$OUT/a6400-film-native-command.elf" > "$OUT/elf-compatibility.txt"
 python3 - "$OUT/elf-compatibility.txt" <<'PY'

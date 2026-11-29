@@ -21,7 +21,9 @@ last_request_hash=
 fail() { echo "FILM_RUNTIME_FAIL stage=$1"; exit 1; }
 disabled() {
     test -e /tmp/disable_hook || test -e "$RAM/a6400-film.DISABLE" ||
-        test -e "$RAM/a6400-film-capture.stop"
+        test -e "$RAM/a6400-film-capture.stop" ||
+        test -e /mnt/disable_hook || test -e /mnt/disable.txt ||
+        test -e /mnt/A6400/DISABLE
 }
 no_sd_mount() {
     test -r "$MOUNTS" || return 1

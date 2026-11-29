@@ -61,6 +61,7 @@ static key_inst_fn get_key_instance_fn;
 #error "A6400_UI_DISPLAY_MS must be 0 (no auto-hide, persistent only) or between 1 and 20000 milliseconds"
 #endif
 static volatile struct ui_trial_trace a6400_ui_trial_trace;
+volatile uint32_t a6400_ui_mtf2_probe_stage_v1;
 #define TRACE (&a6400_ui_trial_trace)
 typedef void (*ctor_fn)(void *);
 typedef void (*unary_fn)(void *);
@@ -224,7 +225,6 @@ typedef void (*beep_play_fn)(void *,int);
 #define A6400_CHARO_SHUTTER_KEY 0xa7
 #define A6400_CHARO_SOUND_ID 0x34
 #define A6400_CHARO_CONNECT_SOUND_ID 0x33
-#define A6400_CHARO_PUSH_SOUND_ID 0x35
 #ifndef A6400_CHARO_DELAY_MS
 #define A6400_CHARO_DELAY_MS 0u
 #endif
@@ -241,7 +241,6 @@ static int charo_sound_id(int mode) {
 #if defined(A6400_CHARO_MULTI) && A6400_CHARO_MULTI
     if(mode==1)return A6400_CHARO_CONNECT_SOUND_ID;
     if(mode==2)return A6400_CHARO_SOUND_ID;
-    if(mode==3)return A6400_CHARO_PUSH_SOUND_ID;
     return 0;
 #else
     return mode?A6400_CHARO_SOUND_ID:0;
@@ -250,23 +249,21 @@ static int charo_sound_id(int mode) {
 static const char *charo_mode_label(int mode,int custom) {
 #ifdef A6400_UI_LANG_SC
 #if defined(A6400_CHARO_MULTI) && A6400_CHARO_MULTI
-    if(mode==1)return "快门: 日文 Charo";
+    if(mode==1)return "快门: Ciallo~";
     if(mode==2)return custom?"快门: SD自定义":"快门: Bling Bling";
-    if(mode==3)return "快门: iPhone 快门";
     return "快门: 静音";
 #else
     if(!mode)return "快门: 静音";
-    return custom?"快门: Charo (SD)":"快门: Charo";
+    return custom?"快门: Ciallo~ (SD)":"快门: Ciallo~";
 #endif
 #else
 #if defined(A6400_CHARO_MULTI) && A6400_CHARO_MULTI
-    if(mode==1)return "快門: 日文 Charo";
+    if(mode==1)return "快門: Ciallo~";
     if(mode==2)return custom?"快門: SD自訂":"快門: Bling Bling";
-    if(mode==3)return "快門: iPhone 快門";
     return "快門: 靜音";
 #else
     if(!mode)return "快門: 靜音";
-    return custom?"快門: Charo (SD)":"快門: Charo";
+    return custom?"快門: Ciallo~ (SD)":"快門: Ciallo~";
 #endif
 #endif
 }
@@ -420,8 +417,11 @@ static void v4_reprobe_mtf2(uint32_t now) {
     if(a6400_ui_v4_v1.native_touch_ok)return;
     ui_v4.mtf2_last_probe_ms=now;
     a6400_ui_v4_v1.native_touch_ok=(uint32_t)mtf2_probe_and_init(&ui_v4.mtf2);
+    a6400_ui_mtf2_probe_stage_v1=ui_v4.mtf2.probe_stage;
     if(a6400_ui_v4_v1.native_touch_ok)
         record("V4_MTF2_REPROBE_OK",(int)a6400_ui_v4_v1.native_touch_ok,0);
+    else
+        record("V4_MTF2_REPROBE_FAIL",0,(int)ui_v4.mtf2.probe_stage);
 #endif
 }
 
@@ -1735,7 +1735,7 @@ static void animate(void *self) {
 #ifdef A6400_CHARO_SHUTTER
     if(change&FILM_MENU_SOUND_TOGGLED) {
 #if defined(A6400_CHARO_MULTI) && A6400_CHARO_MULTI
-        ui_theme.shutter_sound_enabled=(ui_theme.shutter_sound_enabled+1)&3;
+        ui_theme.shutter_sound_enabled=(ui_theme.shutter_sound_enabled+1u)%3u;
 #else
         ui_theme.shutter_sound_enabled^=1;
 #endif
@@ -1919,9 +1919,14 @@ int a6400_ui_attach_v1(void *system,unsigned tid) {
     a6400_ui_v4_v1.native_touch_en=0u;
 #else
     a6400_ui_v4_v1.native_touch_ok=(uint32_t)mtf2_probe_and_init(&ui_v4.mtf2);
+    a6400_ui_mtf2_probe_stage_v1=ui_v4.mtf2.probe_stage;
+    /* The touch that loads this UI can still be present in Sony's input
+     * queue. Suppress MTF2 until that gesture fully releases; otherwise the
+     * native widget lookup can run against a menu tree that is still moving. */
+    if(a6400_ui_v4_v1.native_touch_ok)ui_v4.mtf2_wait_release=1;
 #endif
     a6400_ui_v4_v1.album_scan_req+=1u;
-    record("V4_MTF2_INIT",(int)a6400_ui_v4_v1.native_touch_ok,(int)(ui_v4.cache_img_ctor!=0));
+    record("V4_MTF2_INIT",(int)a6400_ui_v4_v1.native_touch_ok,(int)ui_v4.mtf2.probe_stage);
 #ifdef A6400_UI_SETTINGS_DIAGNOSTIC
     strcpy(ui.texts[7],UI_S_HINT_COMBO_RAM);
 #elif defined(A6400_UI_COMBO_DIAGNOSTIC)
